@@ -1,7 +1,7 @@
 {
-  "name": "제주 하우스 스튜디오",
-  "short_name": "제주 하우스",
-  "description": "제주에서 살 집을 고르는 기록 — 갤러리, 리모델링 스튜디오, 위치·창밖 풍경, 동네 비교와 예산 체크리스트.",
+  "name": "건축탐구 제주 — 구옥 리모델링 타이쿤",
+  "short_name": "구옥 타이쿤",
+  "description": "폐가가 된 제주 구옥을 싸게 사들여 지붕·창·마당을 고치고, 한달살기로 운영하거나 비싸게 팔아 마을을 키우는 리모델링 타이쿤 게임.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
@@ -10,9 +10,9 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "theme_color": "#F7F5F0",
-  "background_color": "#F7F5F0",
-  "categories": ["productivity", "lifestyle"],
+  "theme_color": "#F5F3EE",
+  "background_color": "#F5F3EE",
+  "categories": ["games", "lifestyle"],
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
