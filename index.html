@@ -101,6 +101,7 @@ h1.vt{font-family:"Noto Serif KR",serif;font-size:22px;margin:4px 0 6px;letter-s
 .chip:hover{border-color:var(--mute)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
 .chip.on.acc{background:var(--accent);border-color:var(--accent)}
+label.chip{white-space:nowrap}
 .chip.on.for{background:var(--forest);border-color:var(--forest)}
 .chip.tiny{padding:4px 9px;font-size:11px}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600}
@@ -397,7 +398,7 @@ select.inp{appearance:none;background-image:linear-gradient(45deg,transparent 50
     </div>
     <div id="filterNote" class="hide" style="margin-bottom:10px"></div>
     <div class="chips" id="statusChips" style="margin-bottom:14px"></div>
-    <div class="ggrid" id="galleryGrid"></div>
+    <div class="ggrid" id="galleryGrid"><div class="card emptystate" style="grid-column:1/-1">🏡 갤러리를 불러오는 중…</div></div>
   </section>
 
   <!-- ================= STUDIO ================= -->
