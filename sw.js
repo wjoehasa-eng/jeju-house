@@ -1,6 +1,6 @@
-/* 제주 하우스 아카이브 — 서비스 워커
-   앱 껍데기는 캐시하고, 시트(Apps Script) 요청은 절대 캐시하지 않습니다. */
-var CACHE = 'jeju-house-v2';
+/* 제주 하우스 스튜디오 — 서비스 워커
+   앱 껍데기는 캐시하고, 구글 시트(Apps Script) 요청은 절대 캐시하지 않습니다. */
+var CACHE = 'jeju-house-v3';
 var SHELL = [
   './',
   'index.html',
@@ -10,7 +10,8 @@ var SHELL = [
   'icon-512-maskable.png',
   'apple-touch-icon.png',
   'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+  'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap'
 ];
 
 self.addEventListener('install', function (e) {
@@ -56,8 +57,8 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  // 앱 파일: 캐시 우선 + 뒤에서 갱신
-  if (url.origin === location.origin || /unpkg\.com/.test(url.hostname)) {
+  // 앱 파일·폰트: 캐시 우선 + 뒤에서 갱신
+  if (url.origin === location.origin || /unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com/.test(url.hostname)) {
     e.respondWith(
       caches.open(CACHE).then(function (c) {
         return c.match(req).then(function (hit) {
@@ -69,6 +70,5 @@ self.addEventListener('fetch', function (e) {
         });
       })
     );
-    return;
   }
 });

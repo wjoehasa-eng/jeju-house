@@ -20,7 +20,7 @@
  *
  * ── 시트 구성 (없으면 자동으로 만듭니다) ─────────────────────────────
  *  · neighborhoods : 동네 9곳 + 내가 추가한 동네, 별점·메모
- *  · houses        : 매물 카드 (가격·땅·건물·지목·도로·정화조·단열·링크·장단점·위경도)
+ *  · houses        : 매물 카드 (가격·땅·건물·지목·도로·정화조·단열·링크·장단점·위경도·창문방향)
  *  · remodel       : 리모델링 보드 (board = 'default'(내 이상형 제주집) 또는 매물 id)
  *                    space = 외관·지붕 / 거실 / 부엌 / 욕실 / 마당·돌담 / 서재·작업실 / 필수 점검
  *
@@ -44,7 +44,7 @@
 /** 스프레드시트 ID. 시트에 붙인(컨테이너 바인딩) 스크립트라면 비워 두세요. */
 var SHEET_ID = '';
 
-var BACKEND_VERSION = '1.0.0';
+var BACKEND_VERSION = '1.1.0';
 var APP_TAG = 'jeju-house';
 
 var TABS = { neighborhoods: 'neighborhoods', houses: 'houses', remodel: 'remodel' };
@@ -54,14 +54,14 @@ var HEAD = {
     'school', 'wind', 'humidity', 'fog', 'winter', 'mood', 'lat', 'lng', 'radiusKm', 'rating',
     'memo', 'custom', 'createdAt', 'updatedAt', 'deleted'],
   houses: ['id', 'name', 'neighborhood', 'status', 'price', 'landArea', 'floorArea', 'builtYear',
-    'landType', 'road', 'septic', 'insulation', 'links', 'pros', 'cons', 'memo', 'lat', 'lng',
+    'landType', 'road', 'septic', 'insulation', 'links', 'pros', 'cons', 'memo', 'lat', 'lng', 'facing',
     'createdAt', 'updatedAt', 'deleted'],
   remodel: ['id', 'board', 'space', 'task', 'cost', 'done', 'memo', 'createdAt', 'updatedAt', 'deleted']
 };
 
 var NUM_FIELDS = {
   neighborhoods: ['airportMin', 'lat', 'lng', 'radiusKm', 'rating'],
-  houses: ['price', 'landArea', 'floorArea', 'builtYear', 'lat', 'lng'],
+  houses: ['price', 'landArea', 'floorArea', 'builtYear', 'lat', 'lng', 'facing'],
   remodel: ['cost']
 };
 var BOOL_FIELDS = {
