@@ -1,10 +1,9 @@
 /* 제주 하우스 아카이브 — 서비스 워커
    앱 껍데기는 캐시하고, 시트(Apps Script) 요청은 절대 캐시하지 않습니다. */
-var CACHE = 'jeju-house-v1.0.0';
+var CACHE = 'jeju-house-v2';
 var SHELL = [
   './',
   'index.html',
-  'app.js',
   'manifest.webmanifest',
   'icon-192.png',
   'icon-512.png',
