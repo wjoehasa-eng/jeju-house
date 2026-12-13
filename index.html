@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>제주 하우스 아카이브</title>
+<meta name="description" content="제주에서 살 집을 고르는 기록 — 동네 비교, 매물 아카이브, 리모델링 예산과 체크리스트.">
+<meta name="theme-color" content="#F2F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    --bg:#F2F4F6; --card:#FFFFFF; --ink:#191F28; --sub:#6B7684; --muted:#8B95A1;
+    --line:#E5E8EB; --line-2:#EEF1F4;
+    --emerald:#0FA97A; --emerald-deep:#078A62; --emerald-soft:#E6F7F0;
+    --tangerine:#F97316; --tangerine-soft:#FFF1E3;
+    --blue:#3182F6; --blue-soft:#E8F0FE;
+    --slate:#8B95A1; --slate-soft:#F2F4F6;
+    --accent:#0FA97A; --accent-soft:#E6F7F0;
+    --radius:20px; --shadow:0 2px 10px rgba(25,31,40,.06); --shadow-lg:0 12px 34px rgba(25,31,40,.16);
+    --toss:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--toss);font-size:15px;line-height:1.45;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  a{color:inherit;text-decoration:none}
+  input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
+  .hidden{display:none !important}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky;top:0;z-index:600;display:flex;align-items:center;gap:10px;max-width:1120px;margin:0 auto;
+    padding:14px 16px 10px;background:rgba(242,244,246,.93);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px)}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0;flex:1}
+  .brand-logo{width:42px;height:42px;border-radius:14px;flex:none;display:grid;place-items:center;font-size:21px;
+    background:linear-gradient(160deg,#12B886 0%,#0A9E6F 60%,#078A62 100%);box-shadow:0 4px 12px rgba(15,169,122,.32)}
+  .brand>div{min-width:0}
+  .brand h1{margin:0;font-size:18.5px;font-weight:800;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand p{margin:2px 0 0;font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{display:flex;gap:6px;flex:none}
+  .sync-chip{display:flex;align-items:center;gap:6px;height:38px;padding:0 11px;border-radius:12px;background:var(--card);
+    border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--sub);box-shadow:var(--shadow);max-width:150px}
+  .sync-chip .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dot{width:7px;height:7px;border-radius:50%;background:#F0B429;flex:none;box-shadow:0 0 0 3px rgba(240,180,41,.16)}
+  .dot.on{background:var(--emerald);box-shadow:0 0 0 3px rgba(15,169,122,.16)}
+  .dot.off{background:#B0B8C1;box-shadow:none}
+
+  /* ---------- tabs ---------- */
+  .tabs{position:sticky;top:66px;z-index:550;display:flex;gap:4px;max-width:1120px;margin:0 auto;padding:0 12px 10px;
+    background:transparent}
+  .tabs-inner{display:flex;gap:4px;width:100%;padding:4px;background:#E9ECEF;border-radius:14px}
+  .tab{flex:1;height:40px;border-radius:11px;font-size:13.5px;font-weight:700;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:5px;
+    white-space:nowrap;transition:background .16s ease,color .16s ease,box-shadow .16s ease}
+  .tab .em{font-size:13px;line-height:1}
+  .tab[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(25,31,40,.10)}
+  .tab .cnt{font-size:10.5px;font-weight:800;color:var(--muted)}
+  .tab[aria-selected="true"] .cnt{color:var(--emerald)}
+
+  /* ---------- layout ---------- */
+  main{max-width:1120px;margin:0 auto;padding:4px 12px 96px}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block;animation:fade .18s ease-out}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .split{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+  .map-col,.list-col{min-width:0}
+  .map-legend{overflow:hidden}
+  @media (min-width:920px){
+    .split{grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:start}
+    .map-col{position:sticky;top:126px}
+    .split.rev{grid-template-columns:minmax(0,430px) minmax(0,1fr)}
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+  /* ---------- map ---------- */
+  .map-card{position:relative;overflow:hidden;padding:0}
+  .map{height:clamp(240px,40vh,360px);width:100%;background:#E9EDF0;z-index:1}
+  @media (min-width:920px){.map{height:clamp(320px,54vh,520px)}}
+  .map-tools{position:absolute;right:10px;top:10px;z-index:420;display:flex;flex-direction:column;gap:6px}
+  .map-tool{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.96);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:15px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.07);color:var(--sub)}
+  .map-tool:active{transform:scale(.95)}
+  .map-tool[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .map-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;background:var(--card);border-top:1px solid var(--line-2);
+    font-size:10.5px;font-weight:700;color:var(--sub)}
+  .map-legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:-1px}
+  .map-cap{margin:8px 4px 0;font-size:11px;color:var(--muted);font-weight:600;line-height:1.5}
+  .leaflet-container{font-family:var(--toss)}
+  .leaflet-tile-pane{filter:saturate(.5) brightness(1.05) contrast(.96)}
+  .esri-tiles .leaflet-tile-pane{filter:none}
+  .leaflet-control-attribution{font-size:9px !important;background:rgba(255,255,255,.8) !important}
+  .nb-bubble{background:none !important;border:none !important;transform:translate(-50%,-50%)}
+  .nb-bubble span{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:#fff;border:2px solid var(--accent);
+    font-size:11px;font-weight:800;color:var(--ink);box-shadow:0 3px 9px rgba(25,31,40,.22);white-space:nowrap;letter-spacing:-.03em}
+  .nb-bubble.sel span{background:var(--accent);color:#fff;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 4px 12px rgba(25,31,40,.28)}
+  .pin-wrap{background:none !important;border:none !important;display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+  .pin{display:inline-flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--pc);border-radius:999px;
+    padding:3px 8px 3px 6px;font-size:11px;font-weight:800;color:var(--ink);box-shadow:0 3px 9px rgba(25,31,40,.22);white-space:nowrap;letter-spacing:-.02em;transform:translate(-50%,-100%)}
+  .pin.sel{background:var(--pc);color:#fff;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 4px 12px rgba(25,31,40,.3);transform:translate(-50%,-100%) scale(1.06)}
+  .pin.ex{opacity:.9}
+  .pick-pin{background:none !important;border:none !important}
+
+  /* ---------- section head ---------- */
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:2px 4px 10px}
+  .section-head h2{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.03em}
+  .section-head h2 .n{color:var(--emerald);font-weight:800}
+  .section-head p{margin:3px 0 0;font-size:11.5px;color:var(--muted);font-weight:600}
+  .btn-ghost{flex:none;height:34px;padding:0 12px;border-radius:11px;background:var(--card);border:1px solid var(--line);
+    font-size:12.5px;font-weight:800;color:var(--emerald-deep);box-shadow:var(--shadow)}
+  .btn-ghost:active{transform:scale(.97)}
+  .btn-primary{height:48px;padding:0 18px;border-radius:14px;background:var(--emerald);color:#fff;font-size:15px;font-weight:800;
+    box-shadow:0 4px 12px rgba(15,169,122,.28);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn-primary:active{transform:scale(.985)}
+  .btn-primary.wide{width:100%}
+  .btn-soft{height:44px;padding:0 14px;border-radius:12px;background:var(--accent-soft);color:var(--emerald-deep);font-size:13.5px;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px}
+  .btn-dark{height:44px;padding:0 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px}
+  .btn-line{height:40px;padding:0 12px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:700;color:var(--sub);
+    display:inline-flex;align-items:center;justify-content:center;gap:4px}
+
+  /* ---------- neighborhood cards ---------- */
+  .nb-list{display:flex;flex-direction:column;gap:8px}
+  .nb-card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:13px 14px;box-shadow:var(--shadow);transition:transform .1s ease,border-color .12s ease}
+  .nb-card:active{transform:scale(.995)}
+  .nb-card.sel{border-color:var(--emerald);box-shadow:0 0 0 2px rgba(15,169,122,.15),var(--shadow)}
+  .nb-top{display:flex;align-items:center;gap:9px}
+  .nb-ava{width:36px;height:36px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:15px;font-weight:900;
+    background:var(--emerald-soft);color:var(--emerald-deep)}
+  .nb-card h3{margin:0;font-size:15px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:6px}
+  .nb-card h3 .reg{font-size:10.5px;font-weight:700;color:var(--muted);background:var(--slate-soft);border-radius:6px;padding:2px 6px}
+  .nb-sub{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px}
+  .nb-sum{margin:8px 0 0;font-size:12.5px;color:var(--sub);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .nb-metas{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+  .tag{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 7px;border-radius:7px;background:var(--slate-soft);
+    font-size:10.5px;font-weight:700;color:var(--sub)}
+  .tag.em{background:var(--emerald-soft);color:var(--emerald-deep)}
+  .tag.ta{background:var(--tangerine-soft);color:#C2570C}
+  .nb-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding-top:8px;border-top:1px solid var(--line-2)}
+  .stars{display:inline-flex;gap:1px;font-size:12px;color:#E5E8EB;letter-spacing:0}
+  .stars b{color:#FFB020;font-weight:400}
+  .nb-foot .memo{font-size:11px;color:var(--muted);font-weight:600;max-width:62%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- chips / filters ---------- */
+  .filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 12px;margin:0}
+  .filters::-webkit-scrollbar{display:none}
+  .chip{flex:none;height:34px;padding:0 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+    font-size:13px;font-weight:700;color:var(--sub);display:inline-flex;align-items:center;gap:5px}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip .n{font-size:11px;font-weight:800;opacity:.6}
+
+  /* ---------- house cards ---------- */
+  .list{display:flex;flex-direction:column;gap:9px}
+  .h-card{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;
+    box-shadow:var(--shadow);position:relative}
+  .h-card:active{transform:scale(.995)}
+  .h-card.sel{border-color:var(--emerald)}
+  .h-top{display:flex;align-items:flex-start;gap:8px}
+  .h-top .h-main{flex:1;min-width:0}
+  .badge{display:inline-flex;align-items:center;gap:3px;height:21px;padding:0 7px;border-radius:6px;font-size:10.5px;font-weight:800;letter-spacing:-.01em}
+  .h-card h3{margin:5px 0 0;font-size:15.5px;font-weight:800;letter-spacing:-.03em;line-height:1.32}
+  .h-sub{margin:2px 0 0;font-size:12px;color:var(--muted);font-weight:600}
+  .h-price{flex:none;text-align:right;display:flex;flex-direction:column;gap:1px;padding-left:4px}
+  .h-price strong{font-size:16px;font-weight:800;letter-spacing:-.04em;white-space:nowrap}
+  .h-price small{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+  .h-spec{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+  .h-pros{margin:8px 0 0;font-size:12px;color:var(--sub);line-height:1.45;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .h-flag{position:absolute;top:10px;right:12px;display:none}
+  .example-flag{background:#FFF7E8;border:1px solid #F5C982;color:#9A5B00}
+
+  /* ---------- remodel ---------- */
+  .board-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;min-width:0}
+  .board-bar select{flex:1;min-width:0;max-width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:14px;font-weight:800;color:var(--ink);box-shadow:var(--shadow)}
+  .board-bar .btn-soft{flex:none;height:46px;white-space:nowrap}
+  .budget-card{padding:18px}
+  .budget-card .lbl{font-size:12px;font-weight:700;color:var(--muted)}
+  .budget-card .total{font-size:30px;font-weight:800;letter-spacing:-.045em;margin-top:2px;line-height:1.15}
+  .budget-card .total small{font-size:15px;font-weight:800;color:var(--sub);margin-left:3px;letter-spacing:-.02em}
+  .budget-rows{margin-top:14px;display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line-2)}
+  .b-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:13px}
+  .b-row .k{color:var(--sub);font-weight:600;display:flex;align-items:center;gap:5px}
+  .b-row .v{font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+  .b-row.big .k{color:var(--ink);font-weight:800}
+  .b-row.big .v{font-size:16px;color:var(--emerald-deep)}
+  .bar{height:8px;border-radius:99px;background:#E5E8EB;overflow:hidden;margin-top:12px;display:flex}
+  .bar i{height:100%;background:var(--emerald);display:block}
+  .bar i:not(.done){background:transparent}
+  .bar i.done{background:var(--emerald-deep)}
+  .bar-cap{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--muted);margin-top:6px}
+  .mini-note{font-size:11px;color:var(--muted);font-weight:600;margin-top:9px;line-height:1.5}
+  .palette{padding:16px}
+  .palette h3{margin:0 0 3px;font-size:14px;font-weight:800;letter-spacing:-.02em}
+  .palette p{margin:0 0 11px;font-size:11.5px;color:var(--muted);font-weight:600}
+  .pal-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .pal{border:2px solid var(--line);border-radius:13px;padding:8px 7px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:6px}
+  .pal[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px rgba(25,31,40,.07)}
+  .sw{display:flex;gap:0;height:26px;border-radius:7px;overflow:hidden}
+  .sw i{flex:1}
+  .pal b{font-size:11px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+  .pal small{font-size:9.5px;color:var(--muted);font-weight:600}
+  .check-card{padding:16px}
+  .check-card h3{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+  .check-card .sub{margin:3px 0 10px;font-size:11.5px;color:var(--muted);font-weight:600}
+  .chk{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-bottom:1px solid var(--line-2)}
+  .chk:last-child{border-bottom:0;padding-bottom:2px}
+  .chk button.box{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:12px;color:#fff;margin-top:1px}
+  .chk.done button.box{background:var(--emerald);border-color:var(--emerald)}
+  .chk .ct{flex:1;min-width:0}
+  .chk .ct b{display:block;font-size:13.5px;font-weight:700;letter-spacing:-.02em}
+  .chk.done .ct b{color:var(--muted);text-decoration:line-through;font-weight:600}
+  .chk .ct span{font-size:11px;color:var(--muted);font-weight:600}
+  .space-card{padding:15px 16px 8px;margin-bottom:10px}
+  .space-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:4px}
+  .space-head .nm{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:800;letter-spacing:-.02em}
+  .space-head .nm .em{font-size:15px}
+  .space-head .sum{font-size:11.5px;font-weight:800;color:var(--emerald-deep)}
+  .space-head .add{width:28px;height:28px;border-radius:9px;background:var(--accent-soft);color:var(--emerald-deep);font-size:16px;font-weight:800;display:grid;place-items:center;flex:none}
+  .task{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-top:1px solid var(--line-2)}
+  .task button.box{width:21px;height:21px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:11px;color:#fff;margin-top:1px}
+  .task.done button.box{background:var(--emerald);border-color:var(--emerald)}
+  .task .tt{flex:1;min-width:0}
+  .task .tt b{display:block;font-size:13.5px;font-weight:700;letter-spacing:-.02em;line-height:1.35}
+  .task.done .tt b{color:var(--muted);text-decoration:line-through;font-weight:600}
+  .task .tt span{font-size:11px;color:var(--muted);font-weight:600;display:block;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .task .cost{font-size:12.5px;font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+  .task.done .cost{color:var(--muted)}
+  .space-empty{padding:14px 0 16px;font-size:12px;color:var(--muted);font-weight:600;border-top:1px solid var(--line-2)}
+
+  /* ---------- sheets ---------- */
+  .backdrop{position:fixed;inset:0;z-index:900;background:rgba(25,31,40,.45);display:flex;align-items:flex-end;justify-content:center;
+    opacity:0;pointer-events:none;transition:opacity .18s ease}
+  .backdrop.open{opacity:1;pointer-events:auto}
+  .sheet{width:100%;max-width:680px;max-height:92vh;background:var(--bg);border-radius:22px 22px 0 0;display:flex;flex-direction:column;
+    transform:translateY(16px);transition:transform .2s ease;box-shadow:var(--shadow-lg)}
+  .backdrop.open .sheet{transform:none}
+  @media (min-width:760px){
+    .backdrop{align-items:center;padding:20px}
+    .sheet{border-radius:22px;max-height:88vh}
+    .backdrop.open .sheet{transform:none}
+  }
+  .sheet-head{flex:none;display:flex;align-items:center;gap:8px;padding:14px 16px 12px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:var(--bg);border-radius:22px 22px 0 0;z-index:2}
+  .sheet-head h2{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.03em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet-head .x{width:34px;height:34px;border-radius:11px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:15px;color:var(--sub);flex:none}
+  .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+  .sheet-foot{flex:none;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+  .sheet-foot .btn-primary{flex:1}
+  .sheet-foot .btn-line{height:48px;flex:none;padding:0 16px}
+  .sheet-foot .btn-danger{height:48px;flex:none;padding:0 14px;border-radius:14px;background:#FFF0EE;color:#D63A22;font-size:13.5px;font-weight:800}
+
+  /* detail */
+  .d-hero{display:flex;align-items:center;gap:11px;padding:2px 2px 12px}
+  .d-hero .ava{width:46px;height:46px;border-radius:14px;background:var(--accent-soft);color:var(--emerald-deep);display:grid;place-items:center;font-size:20px;font-weight:900;flex:none}
+  .d-hero h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.04em}
+  .d-hero p{margin:2px 0 0;font-size:12px;color:var(--muted);font-weight:600}
+  .d-sum{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:13.5px;line-height:1.55;color:var(--sub)}
+  .d-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  @media (min-width:560px){.d-grid{grid-template-columns:1fr 1fr}}
+  .d-box{background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 12px;min-width:0}
+  .d-box .k{font-size:10.5px;font-weight:800;color:var(--muted);display:flex;align-items:center;gap:4px;margin-bottom:3px}
+  .d-box .v{font-size:12.5px;font-weight:700;line-height:1.45;letter-spacing:-.02em;word-break:keep-all}
+  .d-box.wide{grid-column:1 / -1}
+  .rate{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+  .rate .lbl{font-size:12.5px;font-weight:800;color:var(--sub);flex:none}
+  .rate-stars{display:flex;gap:2px;margin-left:auto}
+  .rate-stars button{font-size:25px;line-height:1;color:#E1E5E9;padding:0 1px}
+  .rate-stars button.on{color:#FFB020}
+  .field{margin-top:11px}
+  .field label,.field .lab{display:block;font-size:12px;font-weight:800;color:var(--sub);margin:0 2px 6px}
+  .field input[type=text],.field input[type=number],.field input[type=url],.field select,.field textarea{
+    width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 12px;font-size:14px;font-weight:600;outline:none}
+  .field textarea{height:auto;min-height:78px;padding:11px 12px;line-height:1.5;resize:vertical}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--emerald);box-shadow:0 0 0 3px rgba(15,169,122,.12)}
+  .field .hint{font-size:10.5px;color:var(--muted);font-weight:600;margin:5px 2px 0;line-height:1.45}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .two.three{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:420px){.two.three{grid-template-columns:1fr 1fr}}
+  .seg{display:flex;gap:5px}
+  .seg button{flex:1;height:42px;border-radius:11px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:800;color:var(--sub)}
+  .seg button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .pick-map{height:190px;border-radius:13px;overflow:hidden;border:1px solid var(--line);margin-top:6px;z-index:1;background:#EDF0F3}
+  .pick-row{display:flex;gap:6px;align-items:center;margin-top:7px}
+  .pick-row .co{flex:1;font-size:11px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .step{display:flex;gap:9px;align-items:flex-start;padding:8px 0;font-size:12.5px;color:var(--sub);line-height:1.5}
+  .step b{width:19px;height:19px;border-radius:50%;background:var(--emerald-soft);color:var(--emerald-deep);font-size:11px;display:grid;place-items:center;flex:none;margin-top:1px}
+  .note{background:var(--blue-soft);border-radius:12px;padding:11px 12px;font-size:11.5px;color:#1B64DA;font-weight:700;line-height:1.5}
+  .note.warn{background:#FFF6E5;color:#9A5B00}
+  .link-list{display:flex;flex-direction:column;gap:6px}
+  .link-list a{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:12.5px;font-weight:700}
+  .link-list a .go{margin-left:auto;color:var(--muted);font-size:12px}
+  .empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:32px 18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+  .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:5px}
+  .empty .btn-primary{margin-top:14px}
+  .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,14px);z-index:1200;
+    background:rgba(25,31,40,.94);color:#fff;font-size:13px;font-weight:700;padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;
+    transition:opacity .18s ease,transform .18s ease;max-width:88vw;text-align:center;line-height:1.4}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:#C4341E}
+  .fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:500;height:50px;padding:0 18px;border-radius:16px;
+    background:var(--emerald);color:#fff;font-size:14px;font-weight:800;display:inline-flex;align-items:center;gap:6px;box-shadow:0 8px 22px rgba(15,169,122,.36)}
+  @media (min-width:920px){.fab{display:none}}
+  .desk-add{display:none}
+  @media (min-width:920px){.desk-add{display:inline-flex};#nbAddMobile,#houseAddMobile{display:none}}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:#D8DDE2;border-radius:99px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">🏡</div>
+    <div>
+      <h1>제주 하우스 아카이브</h1>
+      <p id="brandSub">동네 · 매물 · 리모델링을 한곳에</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="sync-chip" id="syncChip" title="구글 시트 연결">
+      <span class="dot" id="syncDot"></span><span class="lbl" id="syncLbl">기기 저장</span>
+    </button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="화면 선택">
+  <div class="tabs-inner">
+    <button class="tab" role="tab" data-tab="nearby" aria-selected="true"><span class="em">🗺️</span>동네 탐색</button>
+    <button class="tab" role="tab" data-tab="houses" aria-selected="false"><span class="em">🏡</span>매물<span class="cnt" id="tabHouseCnt"></span></button>
+    <button class="tab" role="tab" data-tab="remodel" aria-selected="false"><span class="em">🛠️</span>리모델링</button>
+  </div>
+</nav>
+
+<main>
+  <!-- ============ 동네 탐색 ============ -->
+  <section class="tab-panel active" id="panel-nearby" role="tabpanel" aria-label="동네 탐색">
+    <div class="split">
+      <div class="map-col">
+        <div class="card map-card">
+          <div id="mapNearby" class="map"></div>
+          <div class="map-tools">
+            <button class="map-tool" id="nbZoomIn" title="확대">+</button>
+            <button class="map-tool" id="nbZoomOut" title="축소">−</button>
+            <button class="map-tool" id="nbSat" title="위성 지도">🛰</button>
+          </div>
+          <div class="map-legend">
+            <span><i style="background:#0FA97A"></i>읍면 위치</span>
+            <span><i style="background:rgba(15,169,122,.18);border:1px solid #0FA97A"></i>대략 범위</span>
+            <span style="margin-left:auto;color:#B0B8C1">Leaflet · OpenStreetMap</span>
+          </div>
+        </div>
+        <p class="map-cap">동네를 누르면 지도가 그곳으로 이동하고 반경 범위가 표시됩니다. 범위는 읍면 면적을 반경으로 환산한 <b>대략 표시</b>입니다.</p>
+      </div>
+      <div class="list-col">
+        <div class="section-head">
+          <div>
+            <h2>동네 <span class="n" id="nbCount">9</span></h2>
+            <p>공항·생활·기후를 같은 기준으로 비교</p>
+          </div>
+          <button class="btn-ghost desk-add" id="nbAdd">+ 동네 추가</button>
+        </div>
+        <div class="nb-list" id="nbList"></div>
+        <button class="btn-primary wide" id="nbAddMobile" style="margin-top:10px">+ 내가 본 동네 추가</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 매물 아카이브 ============ -->
+  <section class="tab-panel" id="panel-houses" role="tabpanel" aria-label="매물 아카이브">
+    <div class="split">
+      <div class="map-col">
+        <div class="card map-card">
+          <div id="mapHouses" class="map"></div>
+          <div class="map-tools">
+            <button class="map-tool" id="hZoomIn" title="확대">+</button>
+            <button class="map-tool" id="hZoomOut" title="축소">−</button>
+            <button class="map-tool" id="hSat" title="위성 지도">🛰</button>
+          </div>
+          <div class="map-legend" id="houseLegend">
+            <span><i style="background:#3182F6"></i>관심</span>
+            <span><i style="background:#0E9F6E"></i>임장예정</span>
+            <span><i style="background:#E8790C"></i>후보</span>
+            <span><i style="background:#8B95A1"></i>보류</span>
+          </div>
+        </div>
+        <p class="map-cap">핀을 누르면 그 매물이 열립니다. 위치를 찍지 않은 매물은 목록에만 남습니다.</p>
+      </div>
+      <div class="list-col">
+        <div class="section-head">
+          <div>
+            <h2>매물 <span class="n" id="houseCount">0</span></h2>
+            <p>가격·땅·건물·정화조·단열까지 한 카드에</p>
+          </div>
+          <button class="btn-ghost desk-add" id="houseAdd">+ 매물 추가</button>
+        </div>
+        <div class="filters" id="houseFilters" role="group" aria-label="상태 필터"></div>
+        <div class="list" id="houseList"></div>
+        <button class="btn-primary wide" id="houseAddMobile" style="margin-top:10px">+ 매물 추가</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 리모델링 ============ -->
+  <section class="tab-panel" id="panel-remodel" role="tabpanel" aria-label="리모델링 보드">
+    <div class="board-bar">
+      <select id="boardSel" aria-label="리모델링 보드 선택"></select>
+      <button class="btn-soft" id="boardAddHouse">+ 집 추가</button>
+    </div>
+    <div class="split rev">
+      <div class="map-col">
+        <div class="card budget-card">
+          <div class="lbl">총 예상 공사비</div>
+          <div class="total" id="budgetTotal">0<small>만원</small></div>
+          <div class="budget-rows">
+            <div class="b-row"><span class="k">🛠️ 공사 항목</span><span class="v" id="budgetItems">0건</span></div>
+            <div class="b-row"><span class="k">✅ 완료된 공사비</span><span class="v" id="budgetDone">0만원</span></div>
+            <div class="b-row"><span class="k">🏷️ 매매가</span><span class="v" id="budgetPrice">—</span></div>
+            <div class="b-row big"><span class="k">합산 총예산</span><span class="v" id="budgetSum">0만원</span></div>
+          </div>
+          <div class="bar" id="budgetBar"><i class="done" style="width:0%"></i><i style="width:0%"></i></div>
+          <div class="bar-cap"><span id="barLeft">완료 0%</span><span id="barRight">남은 0%</span></div>
+          <div class="mini-note" id="budgetNote">공사비 합계에 매매가를 더해 총예산을 계산합니다. 매매가는 아래 「예산에 넣을 집」에서 고릅니다.</div>
+          <div class="field" style="margin-top:12px">
+            <label for="budgetHouse">예산에 넣을 집</label>
+            <select id="budgetHouse"></select>
+          </div>
+        </div>
+        <div class="card palette" style="margin-top:12px">
+          <h3>무드 팔레트</h3>
+          <p>이 보드의 색을 고릅니다. 지금 고른 팔레트가 화면 강조색에 적용됩니다.</p>
+          <div class="pal-row" id="palRow"></div>
+        </div>
+      </div>
+      <div class="list-col">
+        <div class="card check-card">
+          <h3>🧾 제주 구옥 필수 점검</h3>
+          <div class="sub">계약 전에 눈으로·서류로 확인할 6가지. 체크는 보드마다 따로 저장됩니다.</div>
+          <div id="checkList"></div>
+        </div>
+        <div style="height:10px"></div>
+        <div id="spaceList"></div>
+        <button class="btn-primary wide" id="taskAdd" style="margin-top:4px">+ 공사 항목 추가</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<button class="fab" id="fabAdd">+ 추가</button>
+
+<!-- ============ 동네 상세 ============ -->
+<div class="backdrop" id="sheetNb" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetNbTitle">
+    <div class="sheet-head"><h2 id="sheetNbTitle">동네</h2><button class="x" data-close>✕</button></div>
+    <div class="sheet-body" id="nbDetail"></div>
+    <div class="sheet-foot">
+      <button class="btn-line" id="nbEditBtn">수정</button>
+      <button class="btn-primary" id="nbSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 동네 추가/수정 ============ -->
+<div class="backdrop" id="sheetNbEdit" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetNbEditTitle">
+    <div class="sheet-head"><h2 id="sheetNbEditTitle">동네 추가</h2><button class="x" data-close>✕</button></div>
+    <div class="sheet-body">
+      <div class="field"><label for="nName">동네 이름 *</label><input id="nName" type="text" placeholder="예: 김녕리, 하도리, 서광동리"></div>
+      <div class="two">
+        <div class="field"><label for="nRegion">권역</label><input id="nRegion" type="text" placeholder="예: 제주시 동부"></div>
+        <div class="field"><label for="nAirMin">공항까지(분)</label><input id="nAirMin" type="number" inputmode="numeric" placeholder="40"></div>
+      </div>
+      <div class="field"><label for="nSummary">한 줄 요약</label><textarea id="nSummary" placeholder="이 동네를 한 문장으로"></textarea></div>
+      <div class="field"><label for="nAirNote">공항 이동 메모</label><input id="nAirNote" type="text" placeholder="예: 공항에서 차 35~45분 (번영로)"></div>
+      <div class="two">
+        <div class="field"><label for="nMarket">마트</label><input id="nMarket" type="text" placeholder="하나로마트 김녕점 차 5분"></div>
+        <div class="field"><label for="nHospital">병원</label><input id="nHospital" type="text" placeholder="읍내 의원, 응급은 제주대병원 40분"></div>
+      </div>
+      <div class="field"><label for="nSchool">초등 학군</label><input id="nSchool" type="text" placeholder="김녕초·구좌초 도보권"></div>
+      <div class="two">
+        <div class="field"><label for="nWind">바람</label><input id="nWind" type="text" placeholder="매우 강함 · 연중 강풍"></div>
+        <div class="field"><label for="nHumid">습기</label><input id="nHumid" type="text" placeholder="보통 · 여름 장마철 습함"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="nFog">안개</label><input id="nFog" type="text" placeholder="드묾"></div>
+        <div class="field"><label for="nWinter">겨울 체감</label><input id="nWinter" type="text" placeholder="강함 · 북서풍"></div>
+      </div>
+      <div class="field"><label for="nMood">분위기</label><textarea id="nMood" placeholder="동네 분위기·사람들·물가"></textarea></div>
+      <div class="field">
+        <span class="lab">지도 위치 *</span>
+        <div id="pickMapNb" class="pick-map"></div>
+        <div class="pick-row"><span class="co" id="nCoord">지도를 눌러 위치를 찍으세요</span><button class="btn-line" id="nLocate">제주 중심으로</button></div>
+        <div class="hint">핀을 움직여 정확히 맞출 수 있어요. 범위는 아래 반경으로 표시됩니다.</div>
+      </div>
+      <div class="field"><label for="nRadius">범위 반경(km)</label><input id="nRadius" type="number" step="0.1" inputmode="decimal" placeholder="3.0"></div>
+      <div class="note" style="margin-top:12px">직접 추가한 동네는 내 기기와 연결된 시트에만 저장됩니다. 공개되는 곳은 없습니다.</div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-line" data-close>취소</button>
+      <button class="btn-primary" id="nbEditSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 매물 상세 ============ -->
+<div class="backdrop" id="sheetHouse" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetHouseTitle">
+    <div class="sheet-head"><h2 id="sheetHouseTitle">매물</h2><button class="x" data-close>✕</button></div>
+    <div class="sheet-body" id="houseDetail"></div>
+    <div class="sheet-foot" id="houseFoot"></div>
+  </div>
+</div>
+
+<!-- ============ 매물 추가/수정 ============ -->
+<div class="backdrop" id="sheetHouseEdit" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetHouseEditTitle">
+    <div class="sheet-head"><h2 id="sheetHouseEditTitle">매물 추가</h2><button class="x" data-close>✕</button></div>
+    <div class="sheet-body">
+      <div class="field"><label for="hName">매물 이름 *</label><input id="hName" type="text" placeholder="예: 함덕 돌담 구옥 (번영로변)"></div>
+      <div class="two">
+        <div class="field"><label for="hNb">동네</label><select id="hNb"></select></div>
+        <div class="field"><label for="hPrice">매매가(만원)</label><input id="hPrice" type="number" inputmode="numeric" placeholder="32000"></div>
+      </div>
+      <div class="field">
+        <span class="lab">상태</span>
+        <div class="seg" id="hStatusSeg">
+          <button type="button" data-st="interested">관심</button>
+          <button type="button" data-st="visit">임장예정</button>
+          <button type="button" data-st="candidate">후보</button>
+          <button type="button" data-st="hold">보류</button>
+        </div>
+      </div>
+      <div class="two three">
+        <div class="field"><label for="hLand">대지(㎡)</label><input id="hLand" type="number" inputmode="decimal" placeholder="420"></div>
+        <div class="field"><label for="hFloor">연면적(㎡)</label><input id="hFloor" type="number" inputmode="decimal" placeholder="78"></div>
+        <div class="field"><label for="hYear">건축연도</label><input id="hYear" type="number" inputmode="numeric" placeholder="1978"></div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="hLandType">지목</label>
+          <select id="hLandType">
+            <option value="대지">대지</option><option value="전">전</option><option value="답">답</option>
+            <option value="임야">임야</option><option value="대지+도로">대지+도로</option><option value="기타">기타(직접 입력)</option>
+          </select>
+        </div>
+        <div class="field"><label for="hLandTypeEtc">지목 직접 입력</label><input id="hLandTypeEtc" type="text" placeholder="잡종지 등"></div>
+      </div>
+      <div class="field"><label for="hRoad">도로 접면</label><input id="hRoad" type="text" placeholder="예: 4m 포장도로 접면"></div>
+      <div class="two">
+        <div class="field"><label for="hSeptic">정화조</label><input id="hSeptic" type="text" placeholder="2010년 교체 / 없음 / 확인 필요"></div>
+        <div class="field"><label for="hInsul">단열</label><input id="hInsul" type="text" placeholder="없음 / 부분 / 전면 시공"></div>
+      </div>
+      <div class="field"><label for="hLinks">참고 링크</label><textarea id="hLinks" placeholder="한 줄에 하나씩 주소를 넣으세요&#10;https://new.land.naver.com/...&#10;https://www.youtube.com/watch?v=..."></textarea>
+        <div class="hint">줄마다 주소 하나. 「라벨 | 주소」로 쓰면 라벨이 그대로 보입니다.</div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="hPros">장점</label><textarea id="hPros" placeholder="돌담·감귤나무, 해변 차 8분"></textarea></div>
+        <div class="field"><label for="hCons">단점</label><textarea id="hCons" placeholder="지붕 슬레이트, 단열 전무"></textarea></div>
+      </div>
+      <div class="field"><label for="hMemo">메모</label><textarea id="hMemo" placeholder="중개사 연락, 확인할 것, 임장 후기"></textarea></div>
+      <div class="field">
+        <span class="lab">지도 위치</span>
+        <div id="pickMapHouse" class="pick-map"></div>
+        <div class="pick-row">
+          <span class="co" id="hCoord">지도를 눌러 위치를 찍으세요</span>
+          <button class="btn-line" id="hLocate">제주 중심으로</button>
+        </div>
+        <div class="hint">위치를 찍으면 매물 지도에 핀이 생깁니다. 나중에 바꿀 수 있어요.</div>
+      </div>
+      <div class="two">
+        <div class="field"><label for="hLat">위도</label><input id="hLat" type="number" step="0.000001" inputmode="decimal" placeholder="33.542000"></div>
+        <div class="field"><label for="hLng">경도</label><input id="hLng" type="number" step="0.000001" inputmode="decimal" placeholder="126.642000"></div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-line" data-close>취소</button>
+      <button class="btn-primary" id="houseSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 공사 항목 ============ -->
+<div class="backdrop" id="sheetTask" aria-hidden="true">
+  <div class="sheet" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="sheetTaskTitle">
+    <div class="sheet-head"><h2 id="sheetTaskTitle">공사 항목</h2><button class="x" data-close>✕</button></div>
+    <div class="sheet-body">
+      <div class="field"><label for="tSpace">공간</label><select id="tSpace"></select></div>
+      <div class="field"><label for="tTask">할 일 *</label><input id="tTask" type="text" placeholder="예: 부엌 상부장·하부장 교체"></div>
+      <div class="field"><label for="tCost">예상 공사비(만원)</label><input id="tCost" type="number" inputmode="numeric" placeholder="1500"></div>
+      <div class="field"><label for="tMemo">메모</label><textarea id="tMemo" placeholder="업체 견적, 자재, 순서"></textarea></div>
+      <div class="note" style="margin-top:12px">공사비는 만원 단위로 넣습니다. 비워 두면 0으로 계산됩니다.</div>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-line" data-close>취소</button>
+      <button class="btn-primary" id="taskSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 시트 연결 ============ -->
+<div class="backdrop" id="sheetSync" aria-hidden="true">
+  <div class="sheet" style="max-width:560px" role="dialog" aria-modal="true" aria-labelledby="sheetSyncTitle">
+    <div class="sheet-head"><h2 id="sheetSyncTitle">구글 시트 연결</h2><button class="x" data-close>✕</button></div>
+    <div class="sheet-body">
+      <div class="note" style="margin-bottom:12px">시트에 연결하면 폰·아이패드·PC에서 같은 기록을 봅니다. 연결하지 않아도 이 기기에 저장되어 그대로 쓸 수 있어요.</div>
+      <div class="field"><label for="syncUrl">Apps Script 웹 앱 주소 (/exec)</label>
+        <input id="syncUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec">
+        <div class="hint">주소 끝에 <b>#s=웹앱주소</b>를 붙여 열어도 자동으로 연결됩니다.</div>
+      </div>
+      <div class="step"><b>1</b><span>[비공개] 제주 하우스 아카이브 시트 → 확장 프로그램 → Apps Script</span></div>
+      <div class="step"><b>2</b><span>Code.gs 전체를 지우고 <b>jeju-house/Code.gs</b> 내용을 붙여 넣고 저장</span></div>
+      <div class="step"><b>3</b><span>배포 → 새 배포 → 웹 앱 · 실행: 나 · 액세스: 모든 사용자 → 배포</span></div>
+      <div class="step"><b>4</b><span>나온 <b>/exec</b> 주소를 위에 붙여 넣고 아래 「연결」을 누릅니다</span></div>
+      <div id="syncState" class="note warn" style="margin-top:12px">아직 연결되지 않았습니다 · 이 기기에만 저장 중</div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn-line" id="syncNow" style="flex:1;height:44px">지금 동기화</button>
+        <button class="btn-line" id="syncDisconnect" style="flex:1;height:44px">연결 해제</button>
+      </div>
+      <button class="btn-line" id="exportJson" style="width:100%;height:44px;margin-top:8px">📥 전체 데이터 JSON으로 백업</button>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn-line" data-close>닫기</button>
+      <button class="btn-primary" id="syncConnect">연결</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 확인 ============ -->
+<div class="backdrop" id="sheetConfirm" aria-hidden="true">
+  <div class="sheet" style="max-width:400px" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="sheet-head"><h2 id="confirmTitle">확인</h2><button class="x" data-close>✕</button></div>
+    <div class="sheet-body"><div id="confirmMsg" style="font-size:14px;line-height:1.6;color:var(--sub);padding:4px 2px 8px"></div></div>
+    <div class="sheet-foot">
+      <button class="btn-line" data-close>취소</button>
+      <button class="btn-danger" id="confirmOk">삭제</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
