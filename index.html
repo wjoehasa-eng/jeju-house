@@ -1881,6 +1881,15 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet
   if (!state.seen){
     setTimeout(() => { openSheet(sheetIntro()); }, 420);
   }
+  /* PWA — 앱 껍데기를 캐시해 오프라인에서도 열립니다 */
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if (!window.__swReloaded){ window.__swReloaded = true; }
+    });
+  }
 })();
 </script>
 
