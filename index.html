@@ -157,9 +157,9 @@ main{max-width:1160px;margin:0 auto;padding:12px 12px calc(92px + env(safe-area-
 /* ---------- shop ---------- */
 .shop-cats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;margin:0 -2px}
 .shop-cats::-webkit-scrollbar{display:none}
-.cat{flex:none;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:9px 13px;background:#fff;border:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--sub);min-height:40px}
+.cat{flex:none;display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:8px 10px;background:#fff;border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--sub);min-height:38px;letter-spacing:-.02em}
 .cat[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 8px 18px -14px rgba(20,60,50,.9)}
-.cat i{font-style:normal;font-size:14px}
+.cat i{font-style:normal;font-size:13px}
 .rows{display:flex;flex-direction:column;gap:7px}
 .ritem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border-radius:15px;border:1px solid var(--line);background:#fff;transition:transform .12s, border-color .15s, background .15s;min-height:60px}
 .ritem:active{transform:scale(.99)}
@@ -408,14 +408,14 @@ const DEFECTS = {
 
 /* 카테고리: type 'toggle' | 'row' */
 const CATS = [
-  {id:'base', name:'기초·설비', icon:'🧱', hint:'결함을 하나씩 해결합니다. 여러 개 선택 가능.', type:'toggle',
+  {id:'base', name:'기초·설비', short:'기초', icon:'🧱', hint:'결함을 하나씩 해결합니다. 여러 개 선택 가능.', type:'toggle',
    items:[
      {id:'waterproof', name:'방수·배관 정비', cost:900, fixes:['leak','pipe'], stats:{dura:20}, note:'지붕 이음과 배관을 다시 잡습니다'},
      {id:'saltcoat', name:'해풍 염분 코팅', cost:700, fixes:['salt'], stats:{dura:14, view:3}, note:'못·철물을 바닷바람에서 지킵니다'},
      {id:'insulation', name:'단열·이중창', cost:1100, fixes:['damp'], stats:{dura:16, mood:4}, note:'겨울 결로와 곰팡이를 끊습니다'},
      {id:'rafters', name:'서까래·지붕 보강', cost:1200, fixes:['roof'], stats:{dura:18, mood:2}, note:'삭은 서까래를 고재로 갈아 끼웁니다'}
    ]},
-  {id:'facade', name:'지붕·외관', icon:'🪟', hint:'지붕·외벽·창은 각각 한 가지만 고를 수 있습니다.', type:'row',
+  {id:'facade', name:'지붕·외관', short:'외관', icon:'🪟', hint:'지붕·외벽·창은 각각 한 가지만 고를 수 있습니다.', type:'row',
    rows:[
      {id:'roof', name:'지붕', items:[
        {id:'keep', name:'낡은 슬레이트 그대로', cost:0, stats:{}, note:'비닐을 걷지 않은 채로 둡니다'},
@@ -436,14 +436,14 @@ const CATS = [
        {id:'round', name:'둥근 들창', cost:650, stats:{light:11, view:9, mood:5}, note:'동그란 창으로 하늘을 담습니다'}
      ]}
    ]},
-  {id:'interior', name:'실내·조명', icon:'💡', hint:'여러 개를 함께 고를 수 있습니다.', type:'toggle',
+  {id:'interior', name:'실내·조명', short:'실내', icon:'💡', hint:'여러 개를 함께 고를 수 있습니다.', type:'toggle',
    items:[
      {id:'deck', name:'고재 마루', cost:800, stats:{mood:14, dura:3}, note:'헌 마루를 고재로 다시 깝니다'},
      {id:'indirect', name:'간접조명 + 정원등', cost:500, stats:{light:8, mood:10}, note:'처마 밑 은은한 빛'},
      {id:'fireplace', name:'아궁이·벽난로', cost:900, stats:{mood:13, view:3}, note:'구들 온기와 장작 불빛'},
      {id:'toetmaru', name:'툇마루', cost:700, stats:{mood:12, view:5}, note:'마당을 굽어보는 좁은 마루'}
    ]},
-  {id:'garden', name:'마당·조경', icon:'🌿', hint:'여러 개를 함께 고를 수 있습니다.', type:'toggle',
+  {id:'garden', name:'마당·조경', short:'마당', icon:'🌿', hint:'여러 개를 함께 고를 수 있습니다.', type:'toggle',
    items:[
      {id:'persimmon', name:'감나무', cost:600, stats:{view:12, mood:8}, note:'창밖에 감 한 그루'},
      {id:'hydrangea', name:'수국', cost:450, stats:{view:9, mood:8}, note:'장맛비에 파랗게 피는 수국'},
@@ -452,7 +452,7 @@ const CATS = [
      {id:'jeongnang', name:'정낭', cost:400, stats:{mood:9, view:10}, note:'제주 전통 나무 빗장'},
      {id:'stepping', name:'징검다리', cost:300, stats:{view:6, mood:4}, note:'현무암 디딤돌 길'}
    ]},
-  {id:'prop', name:'소품·디테일', icon:'🪵', hint:'작지만 사진이 달라지는 소품들.', type:'toggle',
+  {id:'prop', name:'소품·디테일', short:'소품', icon:'🪵', hint:'작지만 사진이 달라지는 소품들.', type:'toggle',
    items:[
      {id:'lantern', name:'빈티지 등잔', cost:250, stats:{mood:7}, note:'저녁마다 하나씩 켜는 불'},
      {id:'mulheobeok', name:'해녀 물허벅', cost:300, stats:{mood:6, view:3}, note:'물허벅 둘을 문가에'},
@@ -1172,7 +1172,10 @@ function houseSVG(h, o, opt){
   if (before) over += `<rect width="900" height="520" fill="#8A8F86" opacity=".16"/>`;
   over += `<rect width="900" height="520" fill="url(#vig_${p})"/>`;
 
-  const core = house + garden + fg;
+  const hs = 1 + (((h.pyeong || 24) - 24) * 0.006);
+  const houseScaled = Math.abs(hs - 1) < 0.008 ? house
+    : `<g transform="translate(${HX+HW/2} ${WBASE}) scale(${hs.toFixed(3)}) translate(${-(HX+HW/2)} ${-WBASE})">${house}</g>`;
+  const core = houseScaled + garden + fg;
   const inner = sky + bg + ground + fences + (before ? `<g filter="url(#des_${p})">${core}</g>` : core) + over + (night ? glow.join('') : '');
   const body = inner;
   return `<svg viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${defs}${body}</svg>`;
@@ -1358,7 +1361,7 @@ function viewVillage(){
         + '<button class="btn ghost sm" data-act="sell:' + h.id + '">매각</button></div>'
         + '</div></article>';
     }).join('')
-      + (state.owned.length < HOUSES.length ? '<button class="hcard" data-act="go:market" style="align-items:center;justify-content:center;border-style:dashed;background:transparent;box-shadow:none;min-height:240px;gap:8px;padding:20px;color:#98A0AB">'
+      + (state.owned.length < HOUSES.length ? '<button class="hcard" data-act="go:market" style="align-items:center;justify-content:center;border-style:dashed;border-color:#DFD8C9;background:transparent;box-shadow:none;min-height:240px;gap:8px;padding:20px;color:#98A0AB">'
         + '<span style="width:52px;height:52px;border-radius:18px;background:#EFEAE0;display:grid;place-items:center;font-size:24px;color:#B3AA98">+</span>'
         + '<b style="font-size:13px;color:#6B7684">빈 터</b>'
         + '<span style="font-size:11.5px;text-align:center;max-width:170px;line-height:1.4">다음 구옥을 사들이면<br>이 자리에 마을이 늘어납니다</span></button>' : '')
@@ -1507,8 +1510,8 @@ function viewHouse(){
 
   html += '<section class="sec"><div class="card pad" id="shop">'
     + '<div class="sec-head"><h2>리모델링</h2><span>보유 ' + fmt(state.money) + '</span></div>'
-    + '<div class="shop-cats">' + CATS.map(c => '<button class="cat" data-act="cat:' + c.id + '" aria-pressed="' + (c.id === ui.cat) + '"><i>' + c.icon + '</i>' + c.name + '</button>').join('') + '</div>'
-    + '<p class="tiny" style="margin:2px 0 8px">' + catDef.hint + '</p>'
+    + '<div class="shop-cats">' + CATS.map(c => '<button class="cat" data-act="cat:' + c.id + '" aria-pressed="' + (c.id === ui.cat) + '"><i>' + c.icon + '</i>' + (c.short || c.name) + '</button>').join('') + '</div>'
+    + '<p class="tiny" style="margin:2px 0 8px"><b style="color:#4B5261">' + catDef.name + '</b> · ' + catDef.hint + '</p>'
     + '<div class="rows">' + shopItems.map(it => shopRow(o, a, it)).join('') + '</div>'
     + '<p class="tiny" style="margin-top:9px">시공하면 위 그림에 바로 반영됩니다. 한 달에 몇 개씩, 천천히 올려도 좋아요.</p>'
     + '</div></section>';
